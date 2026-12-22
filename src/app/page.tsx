@@ -494,7 +494,9 @@ export default function Home() {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: activeTitle || "OpenTune",
       artist: "OpenTune",
-      artwork: [{ src: "/og-image.png", sizes: "512x512", type: "image/png" }],
+      artwork: activeArt
+        ? [{ src: activeArt, sizes: "512x512", type: "image/jpeg" }]
+        : [{ src: "/og-image.png", sizes: "512x512", type: "image/png" }],
     });
 
     navigator.mediaSession.setActionHandler("play", () => {
