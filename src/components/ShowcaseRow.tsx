@@ -42,17 +42,21 @@ export default function ShowcaseRow({ title, items, onPlay }: ShowcaseRowProps) 
             type="button"
             aria-label={`Scroll ${title} left`}
             onClick={() => scrollByAmount(-340)}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-xs text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-600 hover:text-white"
           >
-            ←
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
           </button>
           <button
             type="button"
             aria-label={`Scroll ${title} right`}
             onClick={() => scrollByAmount(340)}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-xs text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-300 transition hover:border-zinc-600 hover:text-white"
           >
-            →
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
           </button>
         </div>
       </div>
@@ -66,7 +70,7 @@ export default function ShowcaseRow({ title, items, onPlay }: ShowcaseRowProps) 
             key={item.id}
             type="button"
             onClick={() => onPlay(item)}
-            className="group w-48 shrink-0 text-left sm:w-56"
+            className="group w-[calc(50%-0.5rem)] shrink-0 text-left sm:w-56"
           >
             <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-md">
               {item.imageUrl ? (
