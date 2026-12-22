@@ -1005,24 +1005,10 @@ export default function Home() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <div className="rounded-2xl bg-gradient-to-br from-[#FF4D00] to-orange-600 p-5 text-white shadow-lg">
-                        <span className="text-lg">♥</span>
-                        <h3 className="mt-4 text-sm font-bold">Favorites</h3>
-                        <p className="text-xs text-white/80">Songs you love</p>
-                      </div>
-                      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-5 text-white">
-                        <span className="text-lg text-zinc-300">↓</span>
-                        <h3 className="mt-4 text-sm font-bold">Downloads</h3>
-                        <p className="text-xs text-zinc-400">
-                          {offlineSongs.length} Offline songs
-                        </p>
-                      </div>
-                      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-5 text-white">
-                        <span className="text-lg text-zinc-300">👥</span>
-                        <h3 className="mt-4 text-sm font-bold">Party Room</h3>
-                        <p className="text-xs text-zinc-400">Under construction</p>
-                      </div>
+                    <div className="flex justify-end">
+                      <span className="rounded-full border border-zinc-800 bg-zinc-900/90 px-3.5 py-1.5 text-xs font-semibold text-zinc-300">
+                        {offlineSongs.length} Offline songs
+                      </span>
                     </div>
 
                     {offlineSongs.length === 0 ? (

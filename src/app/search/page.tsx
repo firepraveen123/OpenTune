@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PaginationBar from "@/components/PaginationBar";
 
-type SearchTab = "songs" | "albums" | "playlists" | "artists";
+type SearchTab = "songs" | "albums" | "playlists" | "artists" | "gaana";
 
 interface SaavnResult {
   id?: string;
@@ -23,6 +23,7 @@ const TABS: { id: SearchTab; label: string }[] = [
   { id: "albums", label: "Albums" },
   { id: "playlists", label: "Playlists" },
   { id: "artists", label: "Artists" },
+  { id: "gaana", label: "Gaana" },
 ];
 
 function getImageUrl(image?: SaavnResult["image"]): string | null {
@@ -48,6 +49,19 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [activeAudio, setActiveAudio] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  function formatTime(sec: number) {
+    if (!Number.isFinite(sec) || sec < 0) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  }
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -66,7 +80,32 @@ export default function SearchPage() {
     const timer = setTimeout(() => {
       performSearch(tab, trimmed);
     }, 300);
-    return () => clearTimeout(timer);
+    async function handlePlayCollection(item: SaavnResult, fallbackTitle: string) {
+    if (!item.id) return;
+    setPlayingId(item.id);
+    try {
+      const endpoint =
+        tab === "playlists"
+          ? `/api/saavn/playlists?id=${encodeURIComponent(item.id)}`
+          : tab === "albums"
+            ? `/api/saavn/albums?id=${encodeURIComponent(item.id)}`
+            : `/api/saavn/artists/${encodeURIComponent(item.id)}/songs`;
+      const res = await fetch(endpoint);
+      const json = await res.json();
+      const firstSong: SaavnResult | undefined = json?.data?.songs?.[0];
+      const songAudio = getAudioUrl(firstSong?.downloadUrl);
+      if (songAudio) {
+        setActiveAudio(songAudio);
+        setActiveTitle(firstSong?.name || firstSong?.title || fallbackTitle);
+      }
+    } catch {
+      // ignore fetch errors
+    } finally {
+      setPlayingId(null);
+    }
+  }
+
+  return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, tab]);
 
@@ -75,6 +114,31 @@ export default function SearchPage() {
     const trimmed = searchQuery.trim() || "tamil";
     setLoading(true);
     try {
+      if (selectedTab === "gaana") {
+        const res = await fetch(`/api/gaana?key=${encodeURIComponent(trimmed)}`);
+        const json = await res.json();
+        const albums = Array.isArray(json?.album) ? json.album : [];
+        const mapped: SaavnResult[] = albums.map(
+          (a: {
+            album_id?: string;
+            title?: string;
+            name?: string;
+            artwork?: string;
+            atw?: string;
+            artist?: Array<{ name?: string }>;
+          }) => ({
+            id: a.album_id,
+            name: a.title || a.name || "Untitled",
+            image: a.artwork || a.atw || undefined,
+            primaryArtists: Array.isArray(a.artist)
+              ? a.artist.map((ar) => ar.name).filter(Boolean).join(", ")
+              : "",
+          })
+        );
+        setResults(mapped);
+        return;
+      }
+
       const res = await fetch(
         `/api/saavn/search/${selectedTab}?query=${encodeURIComponent(trimmed)}&page=${targetPage}&limit=70`
       );
@@ -89,6 +153,31 @@ export default function SearchPage() {
       setResults([]);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handlePlayCollection(item: SaavnResult, fallbackTitle: string) {
+    if (!item.id) return;
+    setPlayingId(item.id);
+    try {
+      const endpoint =
+        tab === "playlists"
+          ? `/api/saavn/playlists?id=${encodeURIComponent(item.id)}`
+          : tab === "albums"
+            ? `/api/saavn/albums?id=${encodeURIComponent(item.id)}`
+            : `/api/saavn/artists/${encodeURIComponent(item.id)}/songs`;
+      const res = await fetch(endpoint);
+      const json = await res.json();
+      const firstSong: SaavnResult | undefined = json?.data?.songs?.[0];
+      const songAudio = getAudioUrl(firstSong?.downloadUrl);
+      if (songAudio) {
+        setActiveAudio(songAudio);
+        setActiveTitle(firstSong?.name || firstSong?.title || fallbackTitle);
+      }
+    } catch {
+      // ignore fetch errors
+    } finally {
+      setPlayingId(null);
     }
   }
 
@@ -147,32 +236,30 @@ export default function SearchPage() {
             </form>
 
             {/* Filter Pills */}
-            <div className="mt-4 flex flex-wrap gap-2">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    setTab(t.id);
-                    if (query.trim()) performSearch(t.id, query);
-                  }}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                    tab === t.id
-                      ? "bg-white text-black"
-                      : "border border-zinc-800 bg-transparent text-zinc-400 hover:border-zinc-600 hover:text-white"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {activeAudio && (
-              <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="truncate text-sm font-bold text-white">{activeTitle}</p>
-                <audio controls autoPlay src={activeAudio} className="w-full sm:w-80" />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setTab(t.id);
+                      if (query.trim()) performSearch(t.id, query);
+                    }}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                      tab === t.id
+                        ? "bg-white text-black"
+                        : "border border-zinc-800 bg-transparent text-zinc-400 hover:border-zinc-600 hover:text-white"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
-            )}
+              <span className="rounded-full border border-zinc-800 bg-zinc-900/90 px-3.5 py-1.5 text-xs font-semibold text-zinc-300">
+                Total: {results.length}
+              </span>
+            </div>
 
             <div className="mt-6">
               {loading ? (
@@ -192,9 +279,16 @@ export default function SearchPage() {
                   ))}
                 </div>
               ) : results.length === 0 ? (
-                <p className="text-sm text-zinc-500">
-                  Start typing to explore Tamil songs, albums, artists or playlists.
-                </p>
+                <div className="flex min-h-[60vh] flex-col items-center justify-center">
+                  <div className="flex items-end gap-1.5 h-10">
+                    <span className="w-1.5 h-4 rounded-full bg-white/40 animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-8 rounded-full bg-white/70 animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-10 rounded-full bg-white animate-bounce" />
+                    <span className="w-1.5 h-6 rounded-full bg-white/70 animate-bounce [animation-delay:-0.2s]" />
+                    <span className="w-1.5 h-4 rounded-full bg-white/40 animate-bounce [animation-delay:-0.35s]" />
+                  </div>
+                  <p className="mt-4 text-sm font-medium text-zinc-400">No data found</p>
+                </div>
               ) : (
                 <>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -202,7 +296,32 @@ export default function SearchPage() {
                     const title = item.name || item.title || "Untitled";
                     const img = getImageUrl(item.image);
                     const audio = getAudioUrl(item.downloadUrl);
-                    return (
+                    async function handlePlayCollection(item: SaavnResult, fallbackTitle: string) {
+    if (!item.id) return;
+    setPlayingId(item.id);
+    try {
+      const endpoint =
+        tab === "playlists"
+          ? `/api/saavn/playlists?id=${encodeURIComponent(item.id)}`
+          : tab === "albums"
+            ? `/api/saavn/albums?id=${encodeURIComponent(item.id)}`
+            : `/api/saavn/artists/${encodeURIComponent(item.id)}/songs`;
+      const res = await fetch(endpoint);
+      const json = await res.json();
+      const firstSong: SaavnResult | undefined = json?.data?.songs?.[0];
+      const songAudio = getAudioUrl(firstSong?.downloadUrl);
+      if (songAudio) {
+        setActiveAudio(songAudio);
+        setActiveTitle(firstSong?.name || firstSong?.title || fallbackTitle);
+      }
+    } catch {
+      // ignore fetch errors
+    } finally {
+      setPlayingId(null);
+    }
+  }
+
+  return (
                       <div
                         key={item.id || idx}
                         className="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5"
@@ -224,18 +343,148 @@ export default function SearchPage() {
                           <p className="truncate text-xs text-zinc-400">
                             {item.primaryArtists || item.subtitle || ""}
                           </p>
-                          {audio && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveAudio(audio);
-                                setActiveTitle(title);
-                              }}
-                              className="mt-2 rounded-lg bg-white px-3 py-1 text-xs font-semibold text-black hover:bg-zinc-200"
-                            >
-                              Play
-                            </button>
-                          )}
+                          {(audio || item.id) && (() => {
+                            const isCurrent =
+                              (item.id && activeItemId === item.id) ||
+                              (audio && activeAudio === audio);
+                            const isItemPlaying = Boolean(isCurrent && isPlaying);
+                            if (isCurrent && activeAudio) {
+                              const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+                              return (
+                                <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#0B0D12]/90 px-3 py-2">
+                                  <audio
+                                    ref={audioRef}
+                                    autoPlay
+                                    src={activeAudio}
+                                    onPlay={() => setIsPlaying(true)}
+                                    onPause={() => setIsPlaying(false)}
+                                    onTimeUpdate={() =>
+                                      setCurrentTime(audioRef.current?.currentTime || 0)
+                                    }
+                                    onLoadedMetadata={() =>
+                                      setDuration(audioRef.current?.duration || 0)
+                                    }
+                                    className="hidden"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!audioRef.current) return;
+                                      const next = Math.max(0, audioRef.current.currentTime - 10);
+                                      audioRef.current.currentTime = next;
+                                      setCurrentTime(next);
+                                    }}
+                                    className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                                    title="Rewind 10s"
+                                  >
+                                    -10s
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!audioRef.current) return;
+                                      if (audioRef.current.paused) {
+                                        audioRef.current.play();
+                                      } else {
+                                        audioRef.current.pause();
+                                      }
+                                    }}
+                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-black transition hover:scale-105"
+                                    title={isItemPlaying ? "Pause" : "Play"}
+                                  >
+                                    {isItemPlaying ? (
+                                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                                      </svg>
+                                    ) : (
+                                      <svg className="h-3.5 w-3.5 translate-x-[0.5px]" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M8 5v14l11-7z" />
+                                      </svg>
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!audioRef.current) return;
+                                      const maxDur = audioRef.current.duration || duration || 0;
+                                      const next = Math.min(maxDur, audioRef.current.currentTime + 10);
+                                      audioRef.current.currentTime = next;
+                                      setCurrentTime(next);
+                                    }}
+                                    className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                                    title="Forward 10s"
+                                  >
+                                    +10s
+                                  </button>
+                                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                                    <input
+                                      type="range"
+                                      min={0}
+                                      max={duration || 0}
+                                      value={currentTime}
+                                      onChange={(e) => {
+                                        const next = Number(e.target.value);
+                                        setCurrentTime(next);
+                                        if (audioRef.current) {
+                                          audioRef.current.currentTime = next;
+                                        }
+                                      }}
+                                      style={{
+                                        background: `linear-gradient(to right, #ffffff ${progress}%, rgba(255,255,255,0.15) ${progress}%)`,
+                                      }}
+                                      className="h-1 w-full cursor-pointer appearance-none rounded-full accent-white"
+                                    />
+                                    <span className="shrink-0 text-[11px] tabular-nums text-zinc-400">
+                                      {formatTime(currentTime)} / {formatTime(duration)}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            }
+                            return (
+                              <button
+                                type="button"
+                                disabled={playingId === item.id}
+                                onClick={() => {
+                                  if (isCurrent && audioRef.current) {
+                                    if (audioRef.current.paused) {
+                                      audioRef.current.play();
+                                    } else {
+                                      audioRef.current.pause();
+                                    }
+                                    return;
+                                  }
+                                  if (audio) {
+                                    setActiveItemId(item.id || null);
+                                    setActiveAudio(audio);
+                                    setActiveTitle(title);
+                                  } else {
+                                    setActiveItemId(item.id || null);
+                                    handlePlayCollection(item, title);
+                                  }
+                                }}
+                                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-xs font-semibold text-black hover:bg-zinc-200 disabled:opacity-50"
+                              >
+                                {playingId === item.id ? (
+                                  "Loading..."
+                                ) : isItemPlaying ? (
+                                  <>
+                                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                      <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                                    </svg>
+                                    <span>Pause</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                      <path d="M8 5v14l11-7z" />
+                                    </svg>
+                                    <span>Play</span>
+                                  </>
+                                )}
+                              </button>
+                            );
+                          })()}
                         </div>
                       </div>
                     );
@@ -271,14 +520,6 @@ export default function SearchPage() {
               <p className="mt-1 text-xs text-zinc-400">
                 Full-Stack Web &amp; App Development — Next.js, React &amp; AI solutions.
               </p>
-              <a
-                href="https://praveenkumarselvan.vercel.app/"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-block w-full rounded-xl bg-white py-2 text-xs font-bold text-black transition hover:bg-zinc-200"
-              >
-                Visit Portfolio →
-              </a>
             </div>
           </aside>
         </div>
