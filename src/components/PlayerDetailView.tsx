@@ -168,14 +168,6 @@ export default function PlayerDetailView({
             <p className="mt-1 text-xs text-zinc-400">
               Full-Stack Web &amp; App Development — Next.js, React &amp; AI solutions.
             </p>
-            <a
-              href="https://praveenkumarselvan.vercel.app/"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-block w-full rounded-xl bg-white py-2 text-xs font-bold text-black transition hover:bg-zinc-200"
-            >
-              Visit Portfolio →
-            </a>
           </div>
         </aside>
       </div>

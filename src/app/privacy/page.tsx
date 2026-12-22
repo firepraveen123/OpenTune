@@ -68,12 +68,10 @@ export default function PrivacyPage() {
             <p className="mt-1">
               For privacy questions or takedown requests, please reach out via{" "}
               <a
-                href="https://praveenkumarselvan.vercel.app/"
-                target="_blank"
-                rel="noreferrer"
+                href="mailto:support@opentune.com"
                 className="font-semibold text-white underline"
               >
-                Praveen&apos;s portfolio
+                support@opentune.com
               </a>
               .
             </p>

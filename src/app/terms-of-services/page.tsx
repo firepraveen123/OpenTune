@@ -122,17 +122,6 @@ export default function TermsOfServicesPage() {
                     support@opentune.com
                   </a>
                 </li>
-                <li>
-                  Website:{" "}
-                  <a
-                    href="https://praveenkumarselvan.vercel.app/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-white underline"
-                  >
-                    https://praveenkumarselvan.vercel.app/
-                  </a>
-                </li>
               </ul>
             </section>
           </div>

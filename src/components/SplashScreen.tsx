@@ -106,15 +106,7 @@ export default function SplashScreen() {
       </div>
 
       <p className="absolute bottom-4 z-10 text-[11px] text-zinc-400">
-        Powered by{" "}
-        <a
-          href="https://praveenkumarselvan.vercel.app/"
-          target="_blank"
-          rel="noreferrer"
-          className="font-semibold text-white underline"
-        >
-          Praveen
-        </a>
+        Powered by <span className="font-semibold text-white">Praveen</span>
       </p>
     </div>
   );

@@ -70,16 +70,7 @@ export default function PrivacyPolicyPage() {
               <p className="mt-1">
                 Search queries and audio streams are proxied through our Next.js API routes to
                 third-party music metadata providers. Sponsored partner cards may link to external
-                websites (such as{" "}
-                <a
-                  href="https://praveenkumarselvan.vercel.app/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold text-white underline"
-                >
-                  Praveen&apos;s portfolio
-                </a>
-                ), which operate under their own privacy policies.
+                websites, which operate under their own privacy policies.
               </p>
             </section>
 
@@ -115,17 +106,6 @@ export default function PrivacyPolicyPage() {
                     className="font-semibold text-white underline"
                   >
                     support@opentune.com
-                  </a>
-                </li>
-                <li>
-                  Website:{" "}
-                  <a
-                    href="https://praveenkumarselvan.vercel.app/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-white underline"
-                  >
-                    https://praveenkumarselvan.vercel.app/
                   </a>
                 </li>
               </ul>

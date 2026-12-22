@@ -48,16 +48,7 @@ export default function Footer() {
 
           <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-white/[0.08] pt-6 text-xs text-[#A3ACBF] sm:flex-row sm:items-center">
             <p>
-              © 2026 OpenTune. Powered by{" "}
-              <a
-                href="https://praveenkumarselvan.vercel.app/"
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold text-white underline hover:text-[#6366F1]"
-              >
-                Praveen
-              </a>
-              .
+              © 2026 OpenTune. Powered by <span className="font-bold text-white">Praveen</span>.
             </p>
             <div className="flex items-center gap-4 text-xs font-medium text-[#A3ACBF]">
               <Link href="/terms-of-services" className="transition hover:text-white">
