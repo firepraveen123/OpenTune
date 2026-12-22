@@ -456,12 +456,14 @@ export default function Home() {
   }
 
   function playNextSong() {
-    if (activeIndex === null) return;
     if (category === "offline") {
-      if (activeIndex + 1 < offlineSongs.length) playOfflineAtIndex(activeIndex + 1);
+      if (offlineSongs.length === 0) return;
+      const nextIdx = activeIndex === null ? 0 : activeIndex + 1;
+      if (nextIdx < offlineSongs.length) playOfflineAtIndex(nextIdx);
       return;
     }
-    for (let i = activeIndex + 1; i < results.length; i++) {
+    const startIdx = activeIndex === null ? 0 : activeIndex + 1;
+    for (let i = startIdx; i < results.length; i++) {
       if (getAudioUrl(results[i].downloadUrl)) {
         playSongAtIndex(i);
         return;
@@ -470,18 +472,44 @@ export default function Home() {
   }
 
   function playPrevSong() {
-    if (activeIndex === null) return;
     if (category === "offline") {
-      if (activeIndex - 1 >= 0) playOfflineAtIndex(activeIndex - 1);
+      if (offlineSongs.length === 0) return;
+      const prevIdx = activeIndex === null ? 0 : activeIndex - 1;
+      if (prevIdx >= 0) playOfflineAtIndex(prevIdx);
       return;
     }
-    for (let i = activeIndex - 1; i >= 0; i--) {
+    const startIdx = activeIndex === null ? results.length - 1 : activeIndex - 1;
+    for (let i = startIdx; i >= 0; i--) {
       if (getAudioUrl(results[i].downloadUrl)) {
         playSongAtIndex(i);
         return;
       }
     }
   }
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    if (!activeAudioUrl) return;
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: activeTitle || "OpenTune",
+      artist: "OpenTune",
+      artwork: [{ src: "/og-image.png", sizes: "512x512", type: "image/png" }],
+    });
+
+    navigator.mediaSession.setActionHandler("play", () => {
+      audioRef.current?.play();
+    });
+    navigator.mediaSession.setActionHandler("pause", () => {
+      audioRef.current?.pause();
+    });
+    navigator.mediaSession.setActionHandler("previoustrack", () => {
+      playPrevSong();
+    });
+    navigator.mediaSession.setActionHandler("nexttrack", () => {
+      playNextSong();
+    });
+  });
 
   async function runSearch(
     selectedCategory: SearchCategory,

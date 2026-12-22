@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import PaginationBar from "@/components/PaginationBar";
+import { getAllOfflineSongs } from "@/lib/offlineDb";
 
 type SearchTab = "songs" | "albums" | "playlists" | "artists" | "gaana";
 
@@ -54,6 +55,7 @@ export default function SearchPage() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [offlineCount, setOfflineCount] = useState<number>(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   function formatTime(sec: number) {
@@ -63,6 +65,12 @@ export default function SearchPage() {
     return `${m}:${s.toString().padStart(2, "0")}`;
   }
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    getAllOfflineSongs()
+      .then((songs) => setOfflineCount(songs.length))
+      .catch(() => setOfflineCount(0));
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -184,7 +192,7 @@ export default function SearchPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0D12] text-[#F4F6FA] lg:flex-row">
       {/* Minimal Left Rail (Top bar on mobile, Left rail on desktop) */}
-      <aside className="flex w-full shrink-0 flex-row items-center justify-center gap-6 border-b border-white/[0.08] bg-[#0B0D12] py-3 lg:sticky lg:top-0 lg:h-screen lg:w-20 lg:flex-col lg:gap-5 lg:border-b-0 lg:border-r lg:py-6">
+      <aside className="flex w-full shrink-0 flex-row items-center justify-start gap-6 border-b border-white/[0.08] bg-[#0B0D12] px-6 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-20 lg:flex-col lg:justify-center lg:gap-5 lg:border-b-0 lg:border-r lg:px-0 lg:py-6">
         <Link
           href="/"
           title="Home"
@@ -206,11 +214,16 @@ export default function SearchPage() {
         <Link
           href="/?tab=offline"
           title="Offline Songs"
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 transition hover:text-white"
+          className="relative flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 transition hover:text-white"
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
+          {offlineCount > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#FF4D00] px-1 text-[10px] font-bold text-white">
+              {offlineCount}
+            </span>
+          )}
         </Link>
       </aside>
 
