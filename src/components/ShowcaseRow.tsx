@@ -19,6 +19,10 @@ interface ShowcaseRowProps {
 export default function ShowcaseRow({ title, items, onPlay }: ShowcaseRowProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [showMore, setShowMore] = useState(false);
+  const [modalPage, setModalPage] = useState(1);
+  const pageSize = 100;
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const pagedItems = items.slice((modalPage - 1) * pageSize, modalPage * pageSize);
 
   if (items.length === 0) return null;
 
@@ -123,7 +127,7 @@ export default function ShowcaseRow({ title, items, onPlay }: ShowcaseRowProps) 
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6">
-              {items.map((item) => (
+              {pagedItems.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -154,6 +158,29 @@ export default function ShowcaseRow({ title, items, onPlay }: ShowcaseRowProps) 
                 </button>
               ))}
             </div>
+            {totalPages > 1 && (
+              <div className="mt-6 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  disabled={modalPage <= 1}
+                  onClick={() => setModalPage((p) => Math.max(1, p - 1))}
+                  className="rounded-full border border-zinc-800 bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <span className="text-xs font-medium text-zinc-400">
+                  Page {modalPage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={modalPage >= totalPages}
+                  onClick={() => setModalPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded-full border border-zinc-800 bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

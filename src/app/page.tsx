@@ -175,6 +175,13 @@ export default function Home() {
   const [artistCards, setArtistCards] = useState<ArtistOption[]>([]);
   const [topHits, setTopHits] = useState<ShowcaseItem[]>([]);
   const [trendingSongs, setTrendingSongs] = useState<ShowcaseItem[]>([]);
+  const [oldTamilSongs, setOldTamilSongs] = useState<ShowcaseItem[]>([]);
+  const [melodySongs, setMelodySongs] = useState<ShowcaseItem[]>([]);
+  const [kuthuSongs, setKuthuSongs] = useState<ShowcaseItem[]>([]);
+  const [arrSongs, setArrSongs] = useState<ShowcaseItem[]>([]);
+  const [yuvanSongs, setYuvanSongs] = useState<ShowcaseItem[]>([]);
+  const [showcaseQueue, setShowcaseQueue] = useState<ShowcaseItem[]>([]);
+  const [showcaseQueueIndex, setShowcaseQueueIndex] = useState<number | null>(null);
   const [openDropdown, setOpenDropdown] = useState<"actor" | "singer" | null>(null);
   const [selectedActor, setSelectedActor] = useState<string>("");
   const [selectedSinger, setSelectedSinger] = useState<string>("");
@@ -287,6 +294,18 @@ export default function Home() {
           }));
         setTopHits(mapShowcase(hitsJson));
         setTrendingSongs(mapShowcase(trendingJson));
+        const [oldJson, melodyJson, kuthuJson, arrJson, yuvanJson] = await Promise.all([
+          fetch("/api/saavn/search/songs?query=90s%20tamil%20hits&limit=100").then((r) => r.json()).catch(() => null),
+          fetch("/api/saavn/search/songs?query=tamil%20melody%20songs&limit=100").then((r) => r.json()).catch(() => null),
+          fetch("/api/saavn/search/songs?query=tamil%20kuthu%20songs&limit=100").then((r) => r.json()).catch(() => null),
+          fetch("/api/saavn/search/songs?query=ar%20rahman%20tamil&limit=100").then((r) => r.json()).catch(() => null),
+          fetch("/api/saavn/search/songs?query=yuvan%20shankar%20raja%20tamil&limit=100").then((r) => r.json()).catch(() => null),
+        ]);
+        setOldTamilSongs(mapShowcase(oldJson));
+        setMelodySongs(mapShowcase(melodyJson));
+        setKuthuSongs(mapShowcase(kuthuJson));
+        setArrSongs(mapShowcase(arrJson));
+        setYuvanSongs(mapShowcase(yuvanJson));
       } catch {
         // Ignore filter fetch errors
       }
@@ -455,11 +474,31 @@ export default function Home() {
     setActiveIndex(index);
   }
 
+  function playFromShowcase(items: ShowcaseItem[], item: ShowcaseItem) {
+    if (!item.audioUrl) return;
+    setActiveAudioUrl(item.audioUrl);
+    setActiveTitle(item.title);
+    setActiveArt(item.imageUrl);
+    setActiveIndex(null);
+    setShowcaseQueue(items);
+    const idx = items.findIndex((x) => x.id === item.id);
+    setShowcaseQueueIndex(idx >= 0 ? idx : 0);
+  }
+
   function playNextSong() {
     if (category === "offline") {
       if (offlineSongs.length === 0) return;
       const nextIdx = activeIndex === null ? 0 : activeIndex + 1;
       if (nextIdx < offlineSongs.length) playOfflineAtIndex(nextIdx);
+      return;
+    }
+    if (showcaseQueueIndex !== null && showcaseQueue.length > 0) {
+      for (let i = showcaseQueueIndex + 1; i < showcaseQueue.length; i++) {
+        if (showcaseQueue[i].audioUrl) {
+          playFromShowcase(showcaseQueue, showcaseQueue[i]);
+          return;
+        }
+      }
       return;
     }
     const startIdx = activeIndex === null ? 0 : activeIndex + 1;
@@ -476,6 +515,15 @@ export default function Home() {
       if (offlineSongs.length === 0) return;
       const prevIdx = activeIndex === null ? 0 : activeIndex - 1;
       if (prevIdx >= 0) playOfflineAtIndex(prevIdx);
+      return;
+    }
+    if (showcaseQueueIndex !== null && showcaseQueue.length > 0) {
+      for (let i = showcaseQueueIndex - 1; i >= 0; i--) {
+        if (showcaseQueue[i].audioUrl) {
+          playFromShowcase(showcaseQueue, showcaseQueue[i]);
+          return;
+        }
+      }
       return;
     }
     const startIdx = activeIndex === null ? results.length - 1 : activeIndex - 1;
@@ -766,24 +814,37 @@ export default function Home() {
                     <ShowcaseRow
                       title="Top Hits"
                       items={topHits}
-                      onPlay={(item) => {
-                        if (!item.audioUrl) return;
-                        setActiveAudioUrl(item.audioUrl);
-                        setActiveTitle(item.title);
-                        setActiveArt(item.imageUrl);
-                        setActiveIndex(null);
-                      }}
+                      onPlay={(item) => playFromShowcase(topHits, item)}
                     />
                     <ShowcaseRow
                       title="Trending Now"
                       items={trendingSongs}
-                      onPlay={(item) => {
-                        if (!item.audioUrl) return;
-                        setActiveAudioUrl(item.audioUrl);
-                        setActiveTitle(item.title);
-                        setActiveArt(item.imageUrl);
-                        setActiveIndex(null);
-                      }}
+                      onPlay={(item) => playFromShowcase(trendingSongs, item)}
+                    />
+                    <ShowcaseRow
+                      title="Old Tamil Hits"
+                      items={oldTamilSongs}
+                      onPlay={(item) => playFromShowcase(oldTamilSongs, item)}
+                    />
+                    <ShowcaseRow
+                      title="Tamil Melody"
+                      items={melodySongs}
+                      onPlay={(item) => playFromShowcase(melodySongs, item)}
+                    />
+                    <ShowcaseRow
+                      title="Tamil Kuthu / Dance"
+                      items={kuthuSongs}
+                      onPlay={(item) => playFromShowcase(kuthuSongs, item)}
+                    />
+                    <ShowcaseRow
+                      title="A.R. Rahman Hits"
+                      items={arrSongs}
+                      onPlay={(item) => playFromShowcase(arrSongs, item)}
+                    />
+                    <ShowcaseRow
+                      title="Yuvan Shankar Raja Hits"
+                      items={yuvanSongs}
+                      onPlay={(item) => playFromShowcase(yuvanSongs, item)}
                     />
                     {artistCards.length > 0 && (
                       <ArtistsRow
