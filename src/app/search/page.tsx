@@ -55,6 +55,8 @@ export default function SearchPage() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [collectionTracks, setCollectionTracks] = useState<SaavnResult[]>([]);
   const [offlineCount, setOfflineCount] = useState<number>(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -100,7 +102,10 @@ export default function SearchPage() {
             : `/api/saavn/artists/${encodeURIComponent(item.id)}/songs`;
       const res = await fetch(endpoint);
       const json = await res.json();
-      const firstSong: SaavnResult | undefined = json?.data?.songs?.[0];
+      const tracks: SaavnResult[] = Array.isArray(json?.data?.songs) ? json.data.songs : [];
+      setExpandedId(item.id);
+      setCollectionTracks(tracks);
+      const firstSong: SaavnResult | undefined = tracks[0];
       const songAudio = getAudioUrl(firstSong?.downloadUrl);
       if (songAudio) {
         setActiveAudio(songAudio);
@@ -176,7 +181,10 @@ export default function SearchPage() {
             : `/api/saavn/artists/${encodeURIComponent(item.id)}/songs`;
       const res = await fetch(endpoint);
       const json = await res.json();
-      const firstSong: SaavnResult | undefined = json?.data?.songs?.[0];
+      const tracks: SaavnResult[] = Array.isArray(json?.data?.songs) ? json.data.songs : [];
+      setExpandedId(item.id);
+      setCollectionTracks(tracks);
+      const firstSong: SaavnResult | undefined = tracks[0];
       const songAudio = getAudioUrl(firstSong?.downloadUrl);
       if (songAudio) {
         setActiveAudio(songAudio);
@@ -274,6 +282,31 @@ export default function SearchPage() {
               </span>
             </div>
 
+            {/* Quick Category Pills */}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                { label: "Trending Tamil", q: "latest tamil songs" },
+                { label: "90s Hits", q: "90s tamil hits" },
+                { label: "Tamil Melody", q: "tamil melody songs" },
+                { label: "Tamil Kuthu", q: "tamil kuthu songs" },
+                { label: "A.R. Rahman", q: "ar rahman tamil" },
+                { label: "Yuvan Shankar Raja", q: "yuvan shankar raja tamil" },
+              ].map((cat) => (
+                <button
+                  key={cat.label}
+                  type="button"
+                  onClick={() => {
+                    setTab("songs");
+                    setQuery(cat.q);
+                    performSearch("songs", cat.q);
+                  }}
+                  className="rounded-full border border-zinc-800 bg-zinc-900/60 px-3 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-800 hover:text-white"
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
             <div className="mt-6">
               {loading ? (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -321,7 +354,10 @@ export default function SearchPage() {
             : `/api/saavn/artists/${encodeURIComponent(item.id)}/songs`;
       const res = await fetch(endpoint);
       const json = await res.json();
-      const firstSong: SaavnResult | undefined = json?.data?.songs?.[0];
+      const tracks: SaavnResult[] = Array.isArray(json?.data?.songs) ? json.data.songs : [];
+      setExpandedId(item.id);
+      setCollectionTracks(tracks);
+      const firstSong: SaavnResult | undefined = tracks[0];
       const songAudio = getAudioUrl(firstSong?.downloadUrl);
       if (songAudio) {
         setActiveAudio(songAudio);
@@ -371,6 +407,18 @@ export default function SearchPage() {
                                     src={activeAudio}
                                     onPlay={() => setIsPlaying(true)}
                                     onPause={() => setIsPlaying(false)}
+                                    onEnded={() => {
+                                      for (let nextIdx = idx + 1; nextIdx < results.length; nextIdx++) {
+                                        const nextItem = results[nextIdx];
+                                        const nextAudio = getAudioUrl(nextItem.downloadUrl);
+                                        if (nextAudio) {
+                                          setActiveItemId(nextItem.id || null);
+                                          setActiveAudio(nextAudio);
+                                          setActiveTitle(nextItem.name || nextItem.title || "Untitled");
+                                          return;
+                                        }
+                                      }
+                                    }}
                                     onTimeUpdate={() =>
                                       setCurrentTime(audioRef.current?.currentTime || 0)
                                     }
@@ -498,6 +546,37 @@ export default function SearchPage() {
                               </button>
                             );
                           })()}
+                          {expandedId === item.id && collectionTracks.length > 0 && (
+                            <div className="mt-3 space-y-1.5 border-t border-zinc-800 pt-2.5">
+                              {collectionTracks.map((track, tIdx) => {
+                                const trackAudio = getAudioUrl(track.downloadUrl);
+                                const trackTitle = track.name || track.title || `Track ${tIdx + 1}`;
+                                return (
+                                  <div
+                                    key={track.id || tIdx}
+                                    className="flex items-center justify-between gap-2 rounded-lg bg-[#0B0D12]/70 px-2.5 py-1.5 text-xs"
+                                  >
+                                    <span className="truncate text-zinc-200">
+                                      {tIdx + 1}. {trackTitle}
+                                    </span>
+                                    {trackAudio && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveItemId(item.id || null);
+                                          setActiveAudio(trackAudio);
+                                          setActiveTitle(trackTitle);
+                                        }}
+                                        className="shrink-0 rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-black hover:bg-zinc-200"
+                                      >
+                                        Play
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
